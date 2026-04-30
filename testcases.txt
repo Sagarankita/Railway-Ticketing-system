@@ -1,0 +1,47 @@
+Here are your **15 White Box** and **15 Black Box** test cases for the `bookTicket()` method. Copy these directly into Excel.
+
+---
+
+## White Box Testing — 15 Test Cases
+(Statement, Branch, Loop & Path Coverage)
+
+| TC ID | Description | Input | Expected Output | Coverage Type |
+|-------|-------------|-------|-----------------|---------------|
+| WB-01 | Valid booking — happy path executes all core statements | passengerID=P001, trainNo=T100, class=SL, date=2025-06-15, seats available=10 | PNR generated, booking confirmed, seat decremented | Statement Coverage |
+| WB-02 | Invalid passenger ID — null check branch taken | passengerID=null, trainNo=T100, class=SL, date=2025-06-15 | Exception: "Invalid passenger ID" | Branch Coverage |
+| WB-03 | Invalid train number — train not found branch taken | passengerID=P001, trainNo=T999, class=SL, date=2025-06-15 | Exception: "Train not found" | Branch Coverage |
+| WB-04 | Seats available = 0, waitlist enabled — waitlist branch taken | passengerID=P001, trainNo=T100, class=SL, date=2025-06-15, seats=0, waitlist<max | Booking status = WAITLISTED, WL number assigned | Branch Coverage |
+| WB-05 | Seats available = 0, waitlist full — both seat and waitlist branches fail | passengerID=P001, trainNo=T100, class=SL, date=2025-06-15, seats=0, waitlist=full | Exception: "No seats or waitlist available" | Branch Coverage |
+| WB-06 | Payment processing succeeds — payment success branch taken | passengerID=P001, trainNo=T100, class=SL, date=2025-06-15, paymentStatus=SUCCESS | Booking confirmed, e-ticket generated | Branch Coverage |
+| WB-07 | Payment processing fails — payment failure branch taken | passengerID=P001, trainNo=T100, class=SL, date=2025-06-15, paymentStatus=FAILURE | Booking rolled back, Exception: "Payment failed" | Branch Coverage |
+| WB-08 | Loop: multiple passenger booking — loop executes N times | passengerID=P001, passengers=[P1,P2,P3], trainNo=T100, class=SL | 3 seats allocated, 3 PNRs or 1 PNR with 3 berths | Loop Coverage |
+| WB-09 | Loop: single passenger — loop executes exactly once | passengerID=P001, passengers=[P1], trainNo=T100, class=SL | 1 seat allocated, 1 PNR generated | Loop Coverage |
+| WB-10 | Loop: zero passengers list — loop body never executes | passengerID=P001, passengers=[], trainNo=T100, class=SL | Exception: "Passenger list empty" | Loop Coverage |
+| WB-11 | Tatkal booking flag true — Tatkal fare calculation branch taken | passengerID=P001, trainNo=T100, class=SL, isTatkal=true | Tatkal surcharge added, booking confirmed | Statement + Branch |
+| WB-12 | Tatkal booking flag false — standard fare branch taken | passengerID=P001, trainNo=T100, class=SL, isTatkal=false | Standard fare charged, booking confirmed | Branch Coverage |
+| WB-13 | Journey date in the past — date validation branch taken | passengerID=P001, trainNo=T100, class=SL, date=2020-01-01 | Exception: "Journey date cannot be in the past" | Statement Coverage |
+| WB-14 | Full independent path: valid booking + Tatkal + multi-passenger | passengerID=P001, passengers=[P1,P2], trainNo=T100, class=AC1, isTatkal=true | Tatkal surcharge × 2, 2 seats confirmed, PNR generated | Path Coverage (all branches) |
+| WB-15 | Concurrency: two simultaneous bookings for last seat | Two threads: P001 and P002 both book last seat simultaneously | Exactly one gets CONFIRMED, other gets WAITLISTED; no duplicate seat allocation | Branch + Statement Coverage |
+
+---
+
+## Black Box Testing — 15 Test Cases
+(ECP and BVA on journey date and seat availability)
+
+| TC ID | Description | Input | Expected Output | Technique |
+|-------|-------------|-------|-----------------|-----------|
+| BB-01 | Valid journey date — within booking window | date=today+7 days, seats=5 | Booking confirmed, PNR generated | ECP — Valid date class |
+| BB-02 | Invalid journey date — past date | date=yesterday, seats=5 | Error: "Date must be in the future" | ECP — Invalid date class |
+| BB-03 | Invalid journey date — non-existent date | date=2025-13-45, seats=5 | Error: "Invalid date format" | ECP — Invalid date class |
+| BB-04 | Invalid journey date — empty string | date="", seats=5 | Error: "Date is required" | ECP — Invalid date class |
+| BB-05 | Valid seat availability — seats well above 0 | date=valid, seats=50 | Booking confirmed | ECP — Valid seat class |
+| BB-06 | Invalid seat availability — seats = 0, no waitlist | date=valid, seats=0, waitlistFull=true | Error: "No seats available" | ECP — Invalid seat class |
+| BB-07 | Boundary: journey date = today (same day booking, non-Tatkal) | date=today, seats=5 | Error: "Same-day booking requires Tatkal" or rejected | BVA — Lower bound date |
+| BB-08 | Boundary: journey date = today + 1 (earliest valid next-day) | date=today+1, seats=5 | Booking confirmed | BVA — Lower bound + 1 |
+| BB-09 | Boundary: journey date = today + 120 (max advance booking) | date=today+120, seats=5 | Booking confirmed | BVA — Upper bound date |
+| BB-10 | Boundary: journey date = today + 121 (one day beyond max) | date=today+121, seats=5 | Error: "Cannot book more than 120 days in advance" | BVA — Upper bound + 1 |
+| BB-11 | Boundary: seat availability = 1 (last seat) | date=valid, seats=1 | Booking confirmed, seat count → 0 | BVA — Lower seat bound |
+| BB-12 | Boundary: seat availability = 0 (just below minimum) | date=valid, seats=0, waitlistOpen=true | Booking status = WAITLISTED | BVA — Seat boundary = 0 |
+| BB-13 | Boundary: seat availability = max coach capacity (e.g. 72) | date=valid, seats=72 | Booking confirmed | BVA — Upper seat bound |
+| BB-14 | Boundary: seat availability = 73 (exceeds max capacity) | date=valid, seats=73 | Error: "Seat count exceeds coach capacity" | BVA — Upper bound + 1 |
+| BB-15 | Valid Tatkal booking on same day with correct quota | date=today, isTatkal=true, tatkalSeats=2 | Tatkal booking confirmed, surcharge applied | ECP — Valid Tatkal class |
